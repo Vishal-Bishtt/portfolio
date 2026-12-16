@@ -42,10 +42,18 @@ export interface EliasBook {
   coverLines: string[]
   /** Topics listed next to the label */
   topics: string[]
-  /** Which built-in pastel cover illustration to draw */
-  art: 'sunrise' | 'lamp' | 'path' | 'days'
-  /** Cover paper, cover type and spine colours (any CSS colour) */
-  colors: { cover: string; type: string; spine: string }
+  /** Which built-in cover visual or system diagram to draw */
+  art: 'sunrise' | 'lamp' | 'path' | 'days' | 'concierge' | 'p2p' | 'pipeline' | 'storefront'
+  /** Cover paper, cover type, spine and optional accent colours (any CSS colour) */
+  colors: { cover: string; type: string; spine: string; spineType?: string; accent?: string }
+  /** Monospace specification header printed at the top of the cover */
+  specCode?: string
+  /** Compact stack tag printed at the bottom right of the cover */
+  stackTag?: string
+  /** Surface tone for technical manual covers */
+  coverTheme?: 'dark' | 'light'
+  /** Subtle engineering texture behind the cover content */
+  pattern?: 'grid' | 'dots'
   /** Eyebrow of the first page, e.g. "Chapter one" */
   chapter: string
   /** Title of the first chapter */
@@ -375,6 +383,210 @@ const AuthorCoverSunrise = (props: SVGProps<SVGSVGElement>) => {
       <rect x='14' y='104' width='72' height='2.4' rx='1.2' fill='#eab295' />
       <rect x='24' y='112' width='52' height='2.4' rx='1.2' fill='#eab295' />
       <rect x='34' y='120' width='32' height='2.4' rx='1.2' fill='#eab295' />
+    </svg>
+  )
+}
+
+// Technical schematic: Quarter — Client -> Express/Rate-Limit Proxy -> Supabase RLS + Groq LLM
+const DiagramConcierge = (props: SVGProps<SVGSVGElement>) => {
+  return (
+    <svg viewBox='0 0 120 74' fill='none' aria-hidden {...props}>
+      {/* Client UI node */}
+      <rect x='4' y='25' width='24' height='24' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <line x1='4' y1='31' x2='28' y2='31' stroke='currentColor' strokeWidth='0.8' opacity='0.5' />
+      <text x='16' y='43' textAnchor='middle' fill='currentColor' fontSize='5.6' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        UI
+      </text>
+
+      {/* Arrow UI -> API */}
+      <line x1='28' y1='37' x2='44' y2='37' stroke='currentColor' strokeWidth='1' />
+      <path d='M41 34.6 L44.4 37 L41 39.4' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Central Express Proxy + Rate Limit node */}
+      <rect x='45' y='21' width='28' height='32' rx='2' stroke='currentColor' strokeWidth='1.2' />
+      <circle cx='50' cy='26' r='1.6' fill='var(--ea-cover-accent, var(--color-ea-accent))' />
+      <text x='59' y='36.5' textAnchor='middle' fill='currentColor' fontSize='5.6' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        API
+      </text>
+      <text x='59' y='44.5' textAnchor='middle' fill='currentColor' fontSize='4.1' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        AUTH·RL
+      </text>
+
+      {/* Orthogonal split to Supabase PG (top) and Groq (bottom) */}
+      <path d='M73 30 H82 V18 H89' stroke='currentColor' strokeWidth='1' />
+      <path d='M86.2 15.8 L89.4 18 L86.2 20.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+      <path d='M73 44 H82 V56 H89' stroke='currentColor' strokeWidth='1' />
+      <path d='M86.2 53.8 L89.4 56 L86.2 58.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Supabase Postgres RLS node */}
+      <rect x='90' y='8' width='26' height='20' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <text x='103' y='17' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        PG
+      </text>
+      <text x='103' y='23.5' textAnchor='middle' fill='currentColor' fontSize='4' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        RLS
+      </text>
+
+      {/* Groq Inference node */}
+      <rect x='90' y='46' width='26' height='20' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <text x='103' y='55' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        LLM
+      </text>
+      <text x='103' y='61.5' textAnchor='middle' fill='currentColor' fontSize='4' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        GROQ
+      </text>
+    </svg>
+  )
+}
+
+// Technical schematic: Syncra — Offline P2P Mesh (UDP 45454 discovery + X25519/AES-256-GCM TCP tunnel)
+const DiagramP2P = (props: SVGProps<SVGSVGElement>) => {
+  return (
+    <svg viewBox='0 0 120 74' fill='none' aria-hidden {...props}>
+      {/* Dashed UDP Discovery arc */}
+      <path d='M20 26 C34 8, 86 8, 100 26' stroke='currentColor' strokeWidth='0.95' strokeDasharray='2.4 2.4' opacity='0.68' />
+      <text x='60' y='12' textAnchor='middle' fill='currentColor' fontSize='4.2' fontFamily='var(--font-ea-mono)' opacity='0.68'>
+        UDP · 45454
+      </text>
+
+      {/* Peer A node */}
+      <rect x='4' y='26' width='26' height='24' rx='2' stroke='currentColor' strokeWidth='1.15' />
+      <text x='17' y='37' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        PEER
+      </text>
+      <text x='17' y='44' textAnchor='middle' fill='currentColor' fontSize='4.4' fontFamily='var(--font-ea-mono)' opacity='0.65'>
+        01
+      </text>
+
+      {/* Peer B node */}
+      <rect x='90' y='26' width='26' height='24' rx='2' stroke='currentColor' strokeWidth='1.15' />
+      <text x='103' y='37' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        PEER
+      </text>
+      <text x='103' y='44' textAnchor='middle' fill='currentColor' fontSize='4.4' fontFamily='var(--font-ea-mono)' opacity='0.65'>
+        02
+      </text>
+
+      {/* Bidirectional encrypted TCP channel */}
+      <line x1='30' y1='38' x2='46' y2='38' stroke='currentColor' strokeWidth='1.1' />
+      <line x1='74' y1='38' x2='90' y2='38' stroke='currentColor' strokeWidth='1.1' />
+      <path d='M33 35.6 L30 38 L33 40.4' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+      <path d='M87 35.6 L90 38 L87 40.4' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Center AES-GCM / X25519 cipher diamond */}
+      <polygon points='60,25 74,38 60,51 46,38' stroke='currentColor' strokeWidth='1.15' />
+      <circle cx='60' cy='38' r='2.1' fill='var(--ea-cover-accent, var(--color-ea-accent))' />
+
+      {/* 64KB chunk strip below */}
+      <rect x='34' y='58' width='12' height='6' rx='1' stroke='currentColor' strokeWidth='0.9' opacity='0.75' />
+      <rect x='49' y='58' width='12' height='6' rx='1' stroke='currentColor' strokeWidth='0.9' opacity='0.75' />
+      <rect x='64' y='58' width='12' height='6' rx='1' stroke='currentColor' strokeWidth='0.9' opacity='0.75' />
+      <line x1='78' y1='61' x2='86' y2='61' stroke='currentColor' strokeWidth='0.9' strokeDasharray='1.6 1.6' opacity='0.6' />
+      <text x='60' y='71' textAnchor='middle' fill='currentColor' fontSize='4' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        AES-256-GCM · 64KB
+      </text>
+    </svg>
+  )
+}
+
+// Technical schematic: HackCheck — Source -> Tokenizer/k-grams -> Winnowing Hash -> PG Registry Match
+const DiagramPipeline = (props: SVGProps<SVGSVGElement>) => {
+  return (
+    <svg viewBox='0 0 120 74' fill='none' aria-hidden {...props}>
+      {/* Stage 1: Java Source */}
+      <rect x='4' y='11' width='26' height='22' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <text x='17' y='21.5' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        SRC
+      </text>
+      <text x='17' y='28' textAnchor='middle' fill='currentColor' fontSize='3.8' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        .JAVA
+      </text>
+
+      {/* Arrow 1 -> 2 */}
+      <line x1='30' y1='22' x2='44' y2='22' stroke='currentColor' strokeWidth='1' />
+      <path d='M41.2 19.8 L44.4 22 L41.2 24.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Stage 2: Tokenize / k-grams */}
+      <rect x='46' y='11' width='28' height='22' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <text x='60' y='21.5' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        TOK
+      </text>
+      <text x='60' y='28' textAnchor='middle' fill='currentColor' fontSize='3.8' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        K-GRAM
+      </text>
+
+      {/* Arrow 2 -> 3 */}
+      <line x1='74' y1='22' x2='88' y2='22' stroke='currentColor' strokeWidth='1' />
+      <path d='M85.2 19.8 L88.4 22 L85.2 24.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Stage 3: Winnowing Fingerprints */}
+      <rect x='90' y='11' width='26' height='22' rx='2' stroke='currentColor' strokeWidth='1.15' />
+      <circle cx='94.5' cy='15.5' r='1.5' fill='var(--ea-cover-accent, var(--color-ea-accent))' />
+      <text x='103' y='22' textAnchor='middle' fill='currentColor' fontSize='5.2' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        WIN
+      </text>
+      <text x='103' y='28' textAnchor='middle' fill='currentColor' fontSize='3.8' fontFamily='var(--font-ea-mono)' opacity='0.62'>
+        HASH
+      </text>
+
+      {/* Return feed into PostgreSQL Registry Match */}
+      <path d='M103 33 V56 H81' stroke='currentColor' strokeWidth='1' />
+      <path d='M83.8 53.8 L80.6 56 L83.8 58.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      <rect x='26' y='46' width='53' height='20' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <line x1='45' y1='46' x2='45' y2='66' stroke='currentColor' strokeWidth='0.8' opacity='0.45' />
+      <text x='35.5' y='58' textAnchor='middle' fill='currentColor' fontSize='5' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        PG
+      </text>
+      <text x='62' y='58' textAnchor='middle' fill='currentColor' fontSize='4.5' fontFamily='var(--font-ea-mono)' opacity='0.72'>
+        INDEX · SCORE
+      </text>
+    </svg>
+  )
+}
+
+// Technical schematic: UrbanFit — Video Hero -> Responsive Catalog Grid -> Map-Backed Cart State
+const DiagramStorefront = (props: SVGProps<SVGSVGElement>) => {
+  return (
+    <svg viewBox='0 0 120 74' fill='none' aria-hidden {...props}>
+      {/* Viewport / Video Hero Frame */}
+      <rect x='4' y='12' width='34' height='50' rx='2' stroke='currentColor' strokeWidth='1.1' />
+      <line x1='4' y1='20' x2='38' y2='20' stroke='currentColor' strokeWidth='0.8' opacity='0.45' />
+      {/* Mini play indicator in hero */}
+      <polygon points='19,26 19,35 26,30.5' stroke='currentColor' strokeWidth='1' fill='none' />
+      {/* Mini catalog grid rows below hero */}
+      <rect x='9' y='41' width='10' height='7' rx='1' stroke='currentColor' strokeWidth='0.85' opacity='0.75' />
+      <rect x='23' y='41' width='10' height='7' rx='1' stroke='currentColor' strokeWidth='0.85' opacity='0.75' />
+      <rect x='9' y='51' width='10' height='6' rx='1' stroke='currentColor' strokeWidth='0.85' opacity='0.5' />
+      <rect x='23' y='51' width='10' height='6' rx='1' stroke='currentColor' strokeWidth='0.85' opacity='0.5' />
+
+      {/* Arrow Hero/DOM -> Event Bus */}
+      <line x1='38' y1='37' x2='52' y2='37' stroke='currentColor' strokeWidth='1' />
+      <path d='M49.2 34.8 L52.4 37 L49.2 39.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Center DOM Observer / Search node */}
+      <rect x='54' y='23' width='24' height='28' rx='2' stroke='currentColor' strokeWidth='1.15' />
+      <text x='66' y='36' textAnchor='middle' fill='currentColor' fontSize='5.1' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        DOM
+      </text>
+      <text x='66' y='43' textAnchor='middle' fill='currentColor' fontSize='3.9' fontFamily='var(--font-ea-mono)' opacity='0.65'>
+        IO·EVT
+      </text>
+
+      {/* Arrow DOM -> Cart Map */}
+      <line x1='78' y1='37' x2='90' y2='37' stroke='currentColor' strokeWidth='1' />
+      <path d='M87.2 34.8 L90.4 37 L87.2 39.2' stroke='currentColor' strokeWidth='1' strokeLinecap='round' strokeLinejoin='round' />
+
+      {/* Right Slide-Out Cart Drawer (Map state) */}
+      <rect x='92' y='14' width='24' height='46' rx='2' stroke='currentColor' strokeWidth='1.15' />
+      <circle cx='97' cy='19.5' r='1.6' fill='var(--ea-cover-accent, var(--color-ea-accent))' />
+      <line x1='96' y1='26' x2='112' y2='26' stroke='currentColor' strokeWidth='0.9' opacity='0.65' />
+      <line x1='96' y1='33' x2='109' y2='33' stroke='currentColor' strokeWidth='0.9' opacity='0.45' />
+      <line x1='96' y1='40' x2='111' y2='40' stroke='currentColor' strokeWidth='0.9' opacity='0.45' />
+      <line x1='92' y1='48' x2='116' y2='48' stroke='currentColor' strokeWidth='0.8' opacity='0.45' />
+      <text x='104' y='56' textAnchor='middle' fill='currentColor' fontSize='4.8' fontFamily='var(--font-ea-mono)' fontWeight='600'>
+        CART
+      </text>
     </svg>
   )
 }
@@ -1122,7 +1334,16 @@ const TomorrowLetter = () => {
   )
 }
 
-const COVER_ART = { sunrise: AuthorCoverSunrise, lamp: AuthorCoverLamp, path: AuthorCoverPath, days: AuthorCoverDays }
+const COVER_ART = {
+  sunrise: AuthorCoverSunrise,
+  lamp: AuthorCoverLamp,
+  path: AuthorCoverPath,
+  days: AuthorCoverDays,
+  concierge: DiagramConcierge,
+  p2p: DiagramP2P,
+  pipeline: DiagramPipeline,
+  storefront: DiagramStorefront
+}
 const TURN_SPRING = { stiffness: 160, damping: 20, mass: 0.7 }
 const OPEN_SPRING = { stiffness: 90, damping: 17, mass: 0.9 }
 const REST = { rotateY: -24, rotateX: 6 }
@@ -1173,6 +1394,7 @@ const FeaturedBook = () => {
   const { delays } = MOTION
   const book = BOOKS[index]
   const CoverArt = COVER_ART[book.art as keyof typeof COVER_ART]
+  const isSpecManual = Boolean(book.specCode)
 
   const coverStyle = {
     rotateY,
@@ -1181,7 +1403,9 @@ const FeaturedBook = () => {
     scale,
     '--ea-cover': book.colors.cover,
     '--ea-cover-type': book.colors.type,
-    '--ea-spine': book.colors.spine
+    '--ea-spine': book.colors.spine,
+    '--ea-spine-type': book.colors.spineType ?? book.colors.type,
+    '--ea-cover-accent': book.colors.accent ?? 'var(--color-ea-accent)'
   } as MotionStyle
 
   const closeBook = useCallback(() => {
@@ -1324,18 +1548,47 @@ const FeaturedBook = () => {
                 </span>
                 <span className='ea-book-hinge'>
                   <m.span className='ea-book-cover' style={{ rotateY: coverRotate }}>
-                    <span className='ea-book-cover-front'>
-                      <CoverArt className='ea-book-art' />
-                      <span className='ea-book-title font-ea-display'>
-                        {book.coverLines.map(line => (
-                          <span key={line} className='block'>
-                            {line}
+                    <span
+                      className={cn('ea-book-cover-front', isSpecManual && 'ea-book-spec')}
+                      data-theme={book.coverTheme ?? 'dark'}
+                      data-pattern={book.pattern ?? 'grid'}
+                    >
+                      {isSpecManual ? (
+                        <>
+                          <span aria-hidden className='ea-book-accent-bar' />
+                          <span className='ea-book-spec-head'>
+                            <span className='ea-book-spec-code font-ea-mono'>{book.specCode}</span>
+                            <span className='ea-book-spec-title font-ea-display'>
+                              {book.coverLines.map(line => (
+                                <span key={line} className='block'>
+                                  {line}
+                                </span>
+                              ))}
+                            </span>
                           </span>
-                        ))}
-                      </span>
-                      <span className='ea-book-byline'>
-                        <span>{`${NAME.first} ${NAME.last}`.trim()}</span>
-                      </span>
+                          <span className='ea-book-diagram'>
+                            <CoverArt className='ea-book-diagram-svg' />
+                          </span>
+                          <span className='ea-book-spec-footer font-ea-mono'>
+                            <span>{`${NAME.first} ${NAME.last}`.trim()}</span>
+                            {book.stackTag && <span className='ea-book-stack-tag'>{book.stackTag}</span>}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <CoverArt className='ea-book-art' />
+                          <span className='ea-book-title font-ea-display'>
+                            {book.coverLines.map(line => (
+                              <span key={line} className='block'>
+                                {line}
+                              </span>
+                            ))}
+                          </span>
+                          <span className='ea-book-byline'>
+                            <span>{`${NAME.first} ${NAME.last}`.trim()}</span>
+                          </span>
+                        </>
+                      )}
                     </span>
                     <span className='ea-book-cover-inside'>
                       <span className='ea-book-page-chapter'>{book.chapter}</span>
@@ -2795,7 +3048,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
 }
 
 .ea-book-spine > span {
-  color: var(--ea-cover-type, var(--color-ea-ink));
+  color: var(--ea-spine-type, var(--ea-cover-type, var(--color-ea-ink)));
   font-size: 3.4cqh;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -2874,6 +3127,115 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   box-shadow: inset 3px 0 0 rgb(255 255 255 / 0.25);
 }
 
+.ea-book-cover-front.ea-book-spec {
+  padding: 0;
+  background-color: var(--ea-cover, #1c1c1e);
+  box-shadow: inset 3px 0 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.ea-book-cover-front.ea-book-spec[data-theme='light'] {
+  box-shadow: inset 3px 0 0 rgb(23 20 18 / 0.1), inset 0 0 0 1px rgb(23 20 18 / 0.13);
+}
+
+.ea-book-cover-front.ea-book-spec[data-theme='dark'][data-pattern='dots'] {
+  background-image: radial-gradient(circle, rgb(246 244 240 / 0.14) 0.7px, transparent 0.7px);
+  background-size: 8px 8px;
+}
+
+.ea-book-cover-front.ea-book-spec[data-theme='dark'][data-pattern='grid'] {
+  background-image:
+    linear-gradient(to right, rgb(246 244 240 / 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(246 244 240 / 0.065) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+.ea-book-cover-front.ea-book-spec[data-theme='light'][data-pattern='dots'] {
+  background-image: radial-gradient(circle, rgb(23 20 18 / 0.14) 0.7px, transparent 0.7px);
+  background-size: 8px 8px;
+}
+
+.ea-book-cover-front.ea-book-spec[data-theme='light'][data-pattern='grid'] {
+  background-image:
+    linear-gradient(to right, rgb(23 20 18 / 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(23 20 18 / 0.065) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+.ea-book-accent-bar {
+  display: block;
+  width: 100%;
+  height: 2.6cqh;
+  flex-shrink: 0;
+  background: var(--ea-cover-accent, var(--color-ea-accent));
+}
+
+.ea-book-spec-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqh;
+  padding: 7.5% 9.5% 0;
+}
+
+.ea-book-spec-code {
+  display: block;
+  font-size: 2.25cqh;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.66;
+}
+
+.ea-book-spec-title {
+  display: block;
+  font-size: 6.4cqh;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+}
+
+.ea-book-diagram {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  margin: 5.5% 9.5%;
+  padding: 4% 3%;
+  border-top: 1px solid rgb(246 244 240 / 0.14);
+  border-bottom: 1px solid rgb(246 244 240 / 0.14);
+}
+
+.ea-book-cover-front.ea-book-spec[data-theme='light'] .ea-book-diagram {
+  border-top-color: rgb(23 20 18 / 0.13);
+  border-bottom-color: rgb(23 20 18 / 0.13);
+}
+
+.ea-book-diagram-svg {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  display: block;
+}
+
+.ea-book-spec-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqh;
+  padding: 0 9.5% 8%;
+  font-size: 2.15cqh;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ea-book-stack-tag {
+  color: var(--ea-cover-accent, var(--color-ea-accent));
+  font-weight: 600;
+}
+
 .ea-book-cover-inside {
   justify-content: center;
   gap: 2.2cqh;
@@ -2886,14 +3248,16 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
 
 .ea-book-inside-title {
   color: var(--color-ea-ink);
-  font-size: 5.5cqh;
+  font-size: 4.8cqh;
   font-weight: 900;
-  line-height: 1.02;
+  line-height: 1.06;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   max-width: 100%;
-  overflow-wrap: break-word;
-  hyphens: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  -webkit-hyphens: none;
 }
 
 .ea-book-title {

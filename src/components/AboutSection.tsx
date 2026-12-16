@@ -64,12 +64,12 @@ export function AboutSection() {
             <figure className='sticky top-10'>
               <div className='overflow-hidden rounded-[10px] bg-[#efe9df] p-3 sm:p-4'>
                 <img
-                  src='/images/vishal-portrait-v2.png'
+                  src='/assets/aistudio/Gemini_Generated_Image_3344668dee38e904_2ed2c8db.png'
                   alt='Portrait of Vishal Bisht'
                   loading='lazy'
                   decoding='async'
                   referrerPolicy='no-referrer'
-                  className='aspect-[896/1136] w-full rounded-[6px] bg-[#f6f4f0] object-contain object-bottom'
+                  className='aspect-[3/4] w-full rounded-[6px] object-cover object-top'
                 />
               </div>
               <figcaption className='mt-4 flex items-center justify-between gap-4 font-ea-mono text-[11px] tracking-[0.14em] text-[#77716e] uppercase'>
