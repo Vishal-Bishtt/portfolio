@@ -5,6 +5,39 @@ import { InkButton } from '@/components/ui/elias-author-hero'
 import { HERO_SOCIALS, PORTFOLIO_EMAIL } from '../data/portfolio'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const DAILY_LIMIT = 4
+const RATE_LIMIT_STORAGE_KEY = 'portfolio_contact_daily_limit_v1'
+const LIMIT_REACHED_MESSAGE = 'Maximum limit to send the mail has reached for today. Try again tomorrow.'
+
+function getLocalDayKey(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function readLocalSendCount(today: string): number {
+  try {
+    const raw = window.localStorage.getItem(RATE_LIMIT_STORAGE_KEY)
+    if (!raw) return 0
+    const parsed = JSON.parse(raw) as { day?: unknown; count?: unknown }
+    if (parsed.day !== today || typeof parsed.count !== 'number' || !Number.isFinite(parsed.count)) {
+      return 0
+    }
+    return Math.max(0, parsed.count)
+  } catch {
+    return 0
+  }
+}
+
+function writeLocalSendCount(today: string, count: number): void {
+  try {
+    window.localStorage.setItem(RATE_LIMIT_STORAGE_KEY, JSON.stringify({ day: today, count }))
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+}
 
 export function ContactSection() {
   const [name, setName] = useState('')
@@ -42,12 +75,20 @@ export function ContactSection() {
       return
     }
 
+    const today = getLocalDayKey()
+    const sentToday = readLocalSendCount(today)
+    if (sentToday >= DAILY_LIMIT) {
+      setError(LIMIT_REACHED_MESSAGE)
+      return
+    }
+
     setSending(true)
     setError('')
 
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: trimmedName,
@@ -58,10 +99,14 @@ export function ContactSection() {
 
       const data = (await response.json().catch(() => null)) as { error?: string } | null
       if (!response.ok) {
+        if (response.status === 429) {
+          writeLocalSendCount(today, DAILY_LIMIT)
+        }
         setError(data?.error || 'Could not send your note right now. Please try again or email directly.')
         return
       }
 
+      writeLocalSendCount(today, sentToday + 1)
       setSubmitted(true)
     } catch {
       setError('Could not send your note right now. Please try again or email directly.')
