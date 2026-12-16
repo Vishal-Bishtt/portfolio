@@ -4,10 +4,13 @@ import { ArrowUpIcon, ArrowUpRightIcon, CheckIcon, CopyIcon } from 'lucide-react
 import { InkButton } from '@/components/ui/elias-author-hero'
 import { HERO_SOCIALS, PORTFOLIO_EMAIL } from '../data/portfolio'
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export function ContactSection() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
@@ -22,16 +25,49 @@ export function ContactSection() {
     }
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (!name.trim() || !email.trim() || !message.trim()) {
+    const trimmedName = name.trim()
+    const trimmedEmail = email.trim()
+    const trimmedMessage = message.trim()
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
       setError('Please fill in your name, email, and a short note before sending.')
       return
     }
 
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError('Please enter a valid email address.')
+      return
+    }
+
+    setSending(true)
     setError('')
-    setSubmitted(true)
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
+        }),
+      })
+
+      const data = (await response.json().catch(() => null)) as { error?: string } | null
+      if (!response.ok) {
+        setError(data?.error || 'Could not send your note right now. Please try again or email directly.')
+        return
+      }
+
+      setSubmitted(true)
+    } catch {
+      setError('Could not send your note right now. Please try again or email directly.')
+    } finally {
+      setSending(false)
+    }
   }
 
   const handleReset = () => {
@@ -144,14 +180,13 @@ export function ContactSection() {
                 {submitted ? (
                   <div className='py-10'>
                     <p className='font-ea-mono text-[11px] font-medium tracking-[0.2em] text-[#ff4829] uppercase'>
-                      Note Prepared
+                      Note Sent
                     </p>
                     <h3 className='font-ea-display mt-2 text-2xl font-black tracking-[-0.02em] text-[#171412] uppercase'>
                       Thanks for writing, {name.trim()}.
                     </h3>
                     <p className='mt-3 max-w-lg text-[15px] leading-[1.6] font-light text-[#77716e]'>
-                      Your note has been recorded locally for this session. You can also open it directly in your mail
-                      client to send straight to <span className='font-ea-mono text-[#171412]'>{PORTFOLIO_EMAIL}</span>.
+                      Your message has been delivered to Vishal&apos;s inbox. Expect a reply within 24–48 hours.
                     </p>
                     <div className='mt-7 flex flex-wrap items-center gap-4'>
                       <InkButton
@@ -182,9 +217,10 @@ export function ContactSection() {
                           id='contact-name'
                           type='text'
                           value={name}
+                          disabled={sending}
                           onChange={event => setName(event.target.value)}
                           placeholder='Alex Rivera'
-                          className='mt-2 w-full border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none'
+                          className='mt-2 w-full border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none disabled:opacity-60'
                         />
                       </div>
 
@@ -199,9 +235,10 @@ export function ContactSection() {
                           id='contact-email'
                           type='email'
                           value={email}
+                          disabled={sending}
                           onChange={event => setEmail(event.target.value)}
                           placeholder='alex@company.com'
-                          className='mt-2 w-full border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none'
+                          className='mt-2 w-full border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none disabled:opacity-60'
                         />
                       </div>
                     </div>
@@ -217,9 +254,10 @@ export function ContactSection() {
                         id='contact-message'
                         rows={4}
                         value={message}
+                        disabled={sending}
                         onChange={event => setMessage(event.target.value)}
                         placeholder='Tell me about the project, role, or engineering problem you have in mind...'
-                        className='mt-2 w-full resize-none border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] leading-[1.65] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none'
+                        className='mt-2 w-full resize-none border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] leading-[1.65] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none disabled:opacity-60'
                       />
                     </div>
 
@@ -233,7 +271,7 @@ export function ContactSection() {
                       <p className='font-ea-mono text-[11px] tracking-[0.16em] text-[#77716e] uppercase'>
                         Reply within 24–48 hrs
                       </p>
-                      <InkButton type='submit' label='Send Note' icon='right' />
+                      <InkButton type='submit' disabled={sending} label={sending ? 'Sending...' : 'Send Note'} icon='right' />
                     </div>
                   </form>
                 )}
