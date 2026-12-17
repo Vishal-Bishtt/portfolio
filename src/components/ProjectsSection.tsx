@@ -57,15 +57,6 @@ export function ProjectsSection({ selectedProjectId, onSelectProject }: Projects
       className='border-t border-[#171412]/12 bg-[#efe9df]/55 py-20 sm:py-28 lg:py-32'
     >
       <div className='portfolio-container'>
-        <div className='mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#171412]/12 pb-5'>
-          <p className='font-ea-mono text-[11px] font-medium tracking-[0.22em] text-[#77716e] uppercase'>
-            <span className='text-[#ff4829]'>02</span> / Selected Work
-          </p>
-          <p className='font-ea-mono text-[11px] tracking-[0.18em] text-[#77716e] uppercase'>
-            0{PORTFOLIO_PROJECTS.length} Projects Indexed
-          </p>
-        </div>
-
         <div className='flex flex-col justify-between gap-8 lg:flex-row lg:items-end'>
           <div className='max-w-2xl'>
             <h2

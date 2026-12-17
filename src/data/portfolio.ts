@@ -32,7 +32,7 @@ export interface SkillGroup {
   items: string[]
 }
 
-export const PORTFOLIO_EMAIL = 'Vishalbisht2005@gmail.com'
+export const PORTFOLIO_EMAIL = 'vishalbisht2005@gmail.com'
 export const GITHUB_PROFILE_URL = 'https://github.com/Vishal-Bishtt'
 
 export const HERO_BOOKS: NonNullable<EliasProps['books']> = [

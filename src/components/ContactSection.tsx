@@ -1,7 +1,6 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { ArrowUpIcon, ArrowUpRightIcon, CheckIcon, CopyIcon } from 'lucide-react'
-import { InkButton } from '@/components/ui/elias-author-hero'
 import { HERO_SOCIALS, PORTFOLIO_EMAIL } from '../data/portfolio'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -39,14 +38,30 @@ function writeLocalSendCount(today: string, count: number): void {
   }
 }
 
+type TerminalStep = 'name' | 'email' | 'message' | 'sending' | 'done'
+
 export function ContactSection() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
-  const [sending, setSending] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [nameCaret, setNameCaret] = useState(0)
+  const [emailCaret, setEmailCaret] = useState(0)
+  const [messageCaret, setMessageCaret] = useState(0)
+  const [step, setStep] = useState<TerminalStep>('name')
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
+
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const emailInputRef = useRef<HTMLInputElement>(null)
+  const messageInputRef = useRef<HTMLTextAreaElement>(null)
+
+  const focusStep = (target: 'name' | 'email' | 'message') => {
+    window.requestAnimationFrame(() => {
+      if (target === 'name') nameInputRef.current?.focus()
+      if (target === 'email') emailInputRef.current?.focus()
+      if (target === 'message') messageInputRef.current?.focus()
+    })
+  }
 
   const handleCopyEmail = async () => {
     try {
@@ -58,20 +73,49 @@ export function ContactSection() {
     }
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleAdvanceFromName = () => {
+    if (!name.trim()) {
+      setError('please enter your name before continuing.')
+      return
+    }
+    setError('')
+    setStep('email')
+    focusStep('email')
+  }
 
+  const handleAdvanceFromEmail = () => {
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setError('please enter a valid email address.')
+      return
+    }
+    setError('')
+    setStep('message')
+    focusStep('message')
+  }
+
+  const submitMessage = async () => {
     const trimmedName = name.trim()
     const trimmedEmail = email.trim()
     const trimmedMessage = message.trim()
 
-    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
-      setError('Please fill in your name, email, and a short note before sending.')
+    if (!trimmedName) {
+      setError('please enter your name before sending.')
+      setStep('name')
+      focusStep('name')
       return
     }
 
-    if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setError('Please enter a valid email address.')
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setError('please enter a valid email address.')
+      setStep('email')
+      focusStep('email')
+      return
+    }
+
+    if (!trimmedMessage) {
+      setError('please enter a message before sending.')
+      focusStep('message')
       return
     }
 
@@ -82,7 +126,7 @@ export function ContactSection() {
       return
     }
 
-    setSending(true)
+    setStep('sending')
     setError('')
 
     try {
@@ -102,16 +146,44 @@ export function ContactSection() {
         if (response.status === 429) {
           writeLocalSendCount(today, DAILY_LIMIT)
         }
-        setError(data?.error || 'Could not send your note right now. Please try again or email directly.')
+        setError(data?.error || 'could not send your mail right now. please try again.')
+        setStep('message')
+        focusStep('message')
         return
       }
 
       writeLocalSendCount(today, sentToday + 1)
-      setSubmitted(true)
+      setStep('done')
     } catch {
-      setError('Could not send your note right now. Please try again or email directly.')
-    } finally {
-      setSending(false)
+      setError('could not send your mail right now. please try again.')
+      setStep('message')
+      focusStep('message')
+    }
+  }
+
+  const handleNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      handleAdvanceFromName()
+    }
+  }
+
+  const handleEmailKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      handleAdvanceFromEmail()
+    } else if (event.key === 'Backspace' && email.length === 0) {
+      event.preventDefault()
+      setError('')
+      setStep('name')
+      focusStep('name')
+    }
+  }
+
+  const handleMessageKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && (event.shiftKey || event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      void submitMessage()
     }
   }
 
@@ -119,8 +191,21 @@ export function ContactSection() {
     setName('')
     setEmail('')
     setMessage('')
-    setSubmitted(false)
+    setNameCaret(0)
+    setEmailCaret(0)
+    setMessageCaret(0)
+    setStep('name')
     setError('')
+    focusStep('name')
+  }
+
+  const handleTerminalBodyClick = (target: EventTarget) => {
+    if (target instanceof HTMLElement && target.closest('button, a, input, textarea')) {
+      return
+    }
+    if (step === 'name' || step === 'email' || step === 'message') {
+      focusStep(step)
+    }
   }
 
   return (
@@ -131,15 +216,6 @@ export function ContactSection() {
         className='border-t border-[#171412]/12 bg-[#efe9df]/65 py-20 sm:py-28 lg:py-32'
       >
         <div className='portfolio-container'>
-          <div className='mb-12 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#171412]/12 pb-5'>
-            <p className='font-ea-mono text-[11px] font-medium tracking-[0.22em] text-[#77716e] uppercase'>
-              <span className='text-[#ff4829]'>04</span> / Correspondence
-            </p>
-            <p className='font-ea-mono text-[11px] tracking-[0.18em] text-[#77716e] uppercase'>
-              Open to Internships &amp; Collaborations
-            </p>
-          </div>
-
           <div className='grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16'>
             <div className='flex flex-col justify-between lg:col-span-5'>
               <div>
@@ -204,122 +280,269 @@ export function ContactSection() {
               </div>
             </div>
 
-            {/* Stationery Dispatch Sheet matching Elias's letter aesthetic */}
+            {/* Interactive Apple macOS Terminal mail composer */}
             <div className='lg:col-span-7'>
-              <div className='relative rounded-[6px] bg-[#fbf9f5] p-6 shadow-[0_20px_48px_-24px_rgba(23,20,18,0.35)] sm:p-9'>
-                <div className='flex items-start justify-between gap-4 border-b border-[#171412]/10 pb-5'>
-                  <div>
-                    <p className='font-ea-mono text-[11px] font-medium tracking-[0.22em] text-[#77716e] uppercase'>
-                      Dispatch Sheet · To Vishal Bisht
-                    </p>
-                    <p className='font-ea-mono mt-2 text-[16px] text-[#171412]'>Hello Vishal,</p>
+              <div className='overflow-hidden rounded-[12px] border border-[#171412]/15 bg-[#fbf9f5] shadow-[0_24px_56px_-26px_rgba(23,20,18,0.32)]'>
+                <div className='flex items-center justify-between border-b border-[#171412]/12 bg-[#efe9df]/80 px-4 py-3'>
+                  <div className='flex items-center gap-2' aria-hidden>
+                    <span className='h-3 w-3 rounded-full bg-[#ff5f56] ring-1 ring-black/10' />
+                    <span className='h-3 w-3 rounded-full bg-[#ffbd2e] ring-1 ring-black/10' />
+                    <span className='h-3 w-3 rounded-full bg-[#27c93f] ring-1 ring-black/10' />
                   </div>
-                  <span
-                    aria-hidden
-                    className='grid h-14 w-14 shrink-0 rotate-12 place-items-center rounded-full border-2 border-[#ff4829] font-ea-display text-[13px] font-black tracking-[0.06em] text-[#ff4829] uppercase'
-                  >
-                    VB
-                  </span>
+                  <p className='font-ea-mono text-[11.5px] tracking-[0.04em] text-[#77716e]'>
+                    vishal@portfolio — mail — zsh
+                  </p>
+                  <span aria-hidden className='w-[52px]' />
                 </div>
 
-                {submitted ? (
-                  <div className='py-10'>
-                    <p className='font-ea-mono text-[11px] font-medium tracking-[0.2em] text-[#ff4829] uppercase'>
-                      Note Sent
+                <div
+                  onClick={event => handleTerminalBodyClick(event.target)}
+                  className='flex min-h-[340px] cursor-text flex-col justify-between p-6 font-ea-mono text-[14px] leading-[1.7] text-[#171412] sm:p-8'
+                >
+                  <div className='space-y-2.5'>
+                    <p className='break-all'>
+                      <span className='text-[#ff4829]'>$</span> send-mail:{' '}
+                      <span className='text-[#77716e]'>{PORTFOLIO_EMAIL}</span>
                     </p>
-                    <h3 className='font-ea-display mt-2 text-2xl font-black tracking-[-0.02em] text-[#171412] uppercase'>
-                      Thanks for writing, {name.trim()}.
-                    </h3>
-                    <p className='mt-3 max-w-lg text-[15px] leading-[1.6] font-light text-[#77716e]'>
-                      Your message has been delivered to Vishal&apos;s inbox. Expect a reply within 24–48 hours.
-                    </p>
-                    <div className='mt-7 flex flex-wrap items-center gap-4'>
-                      <InkButton
-                        label='Open in Mail'
-                        icon='up-right'
-                        href={`mailto:${PORTFOLIO_EMAIL}?subject=${encodeURIComponent(`Portfolio Note from ${name.trim()}`)}&body=${encodeURIComponent(`${message.trim()}\n\n— ${name.trim()} (${email.trim()})`)}`}
-                      />
-                      <button
-                        type='button'
-                        onClick={handleReset}
-                        className='cursor-pointer font-ea-mono text-[11.5px] font-medium tracking-[0.16em] text-[#77716e] uppercase transition-colors hover:text-[#171412]'
-                      >
-                        Write another note
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} noValidate className='mt-6 space-y-5'>
-                    <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
-                      <div>
-                        <label
-                          htmlFor='contact-name'
-                          className='block font-ea-mono text-[11px] font-medium tracking-[0.18em] text-[#77716e] uppercase'
-                        >
-                          Your Name
+
+                    {/* Step 1: $ name */}
+                    {step === 'name' ? (
+                      <div className='flex items-baseline gap-2'>
+                        <label htmlFor='terminal-name' className='shrink-0'>
+                          <span className='text-[#ff4829]'>$</span> name:
                         </label>
-                        <input
-                          id='contact-name'
-                          type='text'
-                          value={name}
-                          disabled={sending}
-                          onChange={event => setName(event.target.value)}
-                          placeholder='Alex Rivera'
-                          className='mt-2 w-full border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none disabled:opacity-60'
-                        />
+                        <div className='relative min-w-0 flex-1'>
+                          <span aria-hidden className='pointer-events-none block whitespace-pre-wrap break-all'>
+                            {name ? (
+                              <>
+                                {name.slice(0, nameCaret)}
+                                <span className='terminal-cursor' />
+                                {name.slice(nameCaret)}
+                              </>
+                            ) : (
+                              <>
+                                <span className='terminal-cursor' />
+                                <span className='ml-0.5 text-[#77716e]/50'>your name</span>
+                              </>
+                            )}
+                          </span>
+                          <input
+                            ref={nameInputRef}
+                            id='terminal-name'
+                            type='text'
+                            size={1}
+                            spellCheck={false}
+                            value={name}
+                            onChange={event => {
+                              setName(event.target.value)
+                              setNameCaret(event.currentTarget.selectionStart ?? event.target.value.length)
+                              if (error) setError('')
+                            }}
+                            onSelect={event => setNameCaret(event.currentTarget.selectionStart ?? name.length)}
+                            onKeyUp={event => setNameCaret(event.currentTarget.selectionStart ?? name.length)}
+                            onClick={event => setNameCaret(event.currentTarget.selectionStart ?? name.length)}
+                            onKeyDown={handleNameKeyDown}
+                            autoComplete='name'
+                            className='absolute inset-0 h-full w-full bg-transparent text-transparent caret-transparent focus:outline-none'
+                          />
+                        </div>
                       </div>
-
-                      <div>
-                        <label
-                          htmlFor='contact-email'
-                          className='block font-ea-mono text-[11px] font-medium tracking-[0.18em] text-[#77716e] uppercase'
+                    ) : (
+                      <p>
+                        <button
+                          type='button'
+                          disabled={step === 'sending' || step === 'done'}
+                          onClick={() => {
+                            setError('')
+                            setNameCaret(name.length)
+                            setStep('name')
+                            focusStep('name')
+                          }}
+                          className='cursor-pointer text-left transition-opacity hover:opacity-75 disabled:cursor-default disabled:hover:opacity-100'
                         >
-                          Email Address
-                        </label>
-                        <input
-                          id='contact-email'
-                          type='email'
-                          value={email}
-                          disabled={sending}
-                          onChange={event => setEmail(event.target.value)}
-                          placeholder='alex@company.com'
-                          className='mt-2 w-full border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none disabled:opacity-60'
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor='contact-message'
-                        className='block font-ea-mono text-[11px] font-medium tracking-[0.18em] text-[#77716e] uppercase'
-                      >
-                        Message
-                      </label>
-                      <textarea
-                        id='contact-message'
-                        rows={4}
-                        value={message}
-                        disabled={sending}
-                        onChange={event => setMessage(event.target.value)}
-                        placeholder='Tell me about the project, role, or engineering problem you have in mind...'
-                        className='mt-2 w-full resize-none border-b border-[#171412]/25 bg-transparent pb-2.5 font-ea-mono text-[15px] leading-[1.65] text-[#171412] placeholder:text-[#77716e]/60 focus:border-[#ff4829] focus:outline-none disabled:opacity-60'
-                      />
-                    </div>
-
-                    {error && (
-                      <p role='alert' className='font-ea-mono text-[12px] text-[#ff4829]'>
-                        {error}
+                          <span className='text-[#ff4829]'>$</span> name:{' '}
+                          <span className='text-[#171412]'>{name.trim()}</span>
+                        </button>
                       </p>
                     )}
 
-                    <div className='flex flex-wrap items-center justify-between gap-4 pt-2'>
-                      <p className='font-ea-mono text-[11px] tracking-[0.16em] text-[#77716e] uppercase'>
-                        Reply within 24–48 hrs
+                    {/* Step 2: $ email */}
+                    {step === 'email' && (
+                      <div className='flex items-baseline gap-2'>
+                        <label htmlFor='terminal-email' className='shrink-0'>
+                          <span className='text-[#ff4829]'>$</span> email:
+                        </label>
+                        <div className='relative min-w-0 flex-1'>
+                          <span aria-hidden className='pointer-events-none block whitespace-pre-wrap break-all'>
+                            {email ? (
+                              <>
+                                {email.slice(0, emailCaret)}
+                                <span className='terminal-cursor' />
+                                {email.slice(emailCaret)}
+                              </>
+                            ) : (
+                              <>
+                                <span className='terminal-cursor' />
+                                <span className='ml-0.5 text-[#77716e]/50'>you@domain.com</span>
+                              </>
+                            )}
+                          </span>
+                          <input
+                            ref={emailInputRef}
+                            id='terminal-email'
+                            type='email'
+                            size={1}
+                            spellCheck={false}
+                            value={email}
+                            onChange={event => {
+                              setEmail(event.target.value)
+                              setEmailCaret(event.currentTarget.selectionStart ?? event.target.value.length)
+                              if (error) setError('')
+                            }}
+                            onSelect={event => setEmailCaret(event.currentTarget.selectionStart ?? email.length)}
+                            onKeyUp={event => setEmailCaret(event.currentTarget.selectionStart ?? email.length)}
+                            onClick={event => setEmailCaret(event.currentTarget.selectionStart ?? email.length)}
+                            onKeyDown={handleEmailKeyDown}
+                            autoComplete='email'
+                            className='absolute inset-0 h-full w-full bg-transparent text-transparent caret-transparent focus:outline-none'
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {(step === 'message' || step === 'sending' || step === 'done') && (
+                      <p className='break-all'>
+                        <button
+                          type='button'
+                          disabled={step === 'sending' || step === 'done'}
+                          onClick={() => {
+                            setError('')
+                            setEmailCaret(email.length)
+                            setStep('email')
+                            focusStep('email')
+                          }}
+                          className='cursor-pointer text-left transition-opacity hover:opacity-75 disabled:cursor-default disabled:hover:opacity-100'
+                        >
+                          <span className='text-[#ff4829]'>$</span> email:{' '}
+                          <span className='text-[#171412]'>{email.trim()}</span>
+                        </button>
                       </p>
-                      <InkButton type='submit' disabled={sending} label={sending ? 'Sending...' : 'Send Note'} icon='right' />
-                    </div>
-                  </form>
-                )}
+                    )}
+
+                    {/* Step 3: $ message */}
+                    {step === 'message' && (
+                      <div className='space-y-1'>
+                        <label htmlFor='terminal-message' className='block'>
+                          <span className='text-[#ff4829]'>$</span> message:
+                        </label>
+                        <div className='relative pl-4'>
+                          <div aria-hidden className='pointer-events-none min-h-[5.1em] whitespace-pre-wrap break-words'>
+                            {message ? (
+                              <>
+                                {message.slice(0, messageCaret)}
+                                <span className='terminal-cursor' />
+                                {message.slice(messageCaret)}
+                              </>
+                            ) : (
+                              <>
+                                <span className='terminal-cursor' />
+                                <span className='ml-0.5 text-[#77716e]/50'>Write your message here...</span>
+                              </>
+                            )}
+                          </div>
+                          <textarea
+                            ref={messageInputRef}
+                            id='terminal-message'
+                            spellCheck={false}
+                            value={message}
+                            onChange={event => {
+                              setMessage(event.target.value)
+                              setMessageCaret(event.currentTarget.selectionStart ?? event.target.value.length)
+                              if (error) setError('')
+                            }}
+                            onSelect={event => setMessageCaret(event.currentTarget.selectionStart ?? message.length)}
+                            onKeyUp={event => setMessageCaret(event.currentTarget.selectionStart ?? message.length)}
+                            onClick={event => setMessageCaret(event.currentTarget.selectionStart ?? message.length)}
+                            onKeyDown={handleMessageKeyDown}
+                            className='absolute inset-0 h-full w-full resize-none overflow-hidden bg-transparent pl-4 text-transparent caret-transparent focus:outline-none'
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {(step === 'sending' || step === 'done') && (
+                      <div className='space-y-1'>
+                        <p>
+                          <span className='text-[#ff4829]'>$</span> message:
+                        </p>
+                        <p className='pl-4 whitespace-pre-wrap text-[#171412]/85'>{message.trim()}</p>
+                      </div>
+                    )}
+
+                    {step === 'sending' && (
+                      <p className='pt-2 text-[#77716e]'>
+                        <span className='text-[#ff4829]'>$</span> dispatching message...
+                        <span aria-hidden className='terminal-cursor ml-1.5' />
+                      </p>
+                    )}
+
+                    {step === 'done' && (
+                      <div className='space-y-1.5 pt-2'>
+                        <p className='text-[#27c93f]'>
+                          [200 OK] message delivered to {PORTFOLIO_EMAIL}
+                        </p>
+                        <p className='text-[12px] text-[#77716e]'># Expect a reply within 24–48 hours.</p>
+                      </div>
+                    )}
+
+                    {error && (
+                      <p role='alert' className='pt-1 text-[12.5px] text-[#ff4829]'>
+                        err: {error}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Terminal footer bar */}
+                  <div className='mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#171412]/10 pt-4 text-[11.5px] text-[#77716e]'>
+                    <span>// reply within 24–48 hrs</span>
+                    {step === 'name' && (
+                      <button
+                        type='button'
+                        onClick={handleAdvanceFromName}
+                        className='cursor-pointer text-[#171412] transition-colors hover:text-[#ff4829]'
+                      >
+                        [ Enter ↵ Continue ]
+                      </button>
+                    )}
+                    {step === 'email' && (
+                      <button
+                        type='button'
+                        onClick={handleAdvanceFromEmail}
+                        className='cursor-pointer text-[#171412] transition-colors hover:text-[#ff4829]'
+                      >
+                        [ Enter ↵ Continue ]
+                      </button>
+                    )}
+                    {step === 'message' && (
+                      <button
+                        type='button'
+                        onClick={() => void submitMessage()}
+                        className='cursor-pointer text-[#171412] transition-colors hover:text-[#ff4829]'
+                      >
+                        [ Shift + Enter ↵ Send ]
+                      </button>
+                    )}
+                    {step === 'done' && (
+                      <button
+                        type='button'
+                        onClick={handleReset}
+                        className='cursor-pointer text-[#171412] transition-colors hover:text-[#ff4829]'
+                      >
+                        <span className='text-[#ff4829]'>$</span> new-message
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

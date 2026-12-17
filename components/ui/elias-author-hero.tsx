@@ -1017,19 +1017,21 @@ const HeroNavbar = () => {
           </m.span>
         </a>
 
-        <m.p
-          className='ea-nav-status'
-          initial={{ opacity: 0 }}
-          animate={started ? { opacity: 1 } : undefined}
-          transition={reveal(reduceMotion, MOTION.delays.nav + 0.5, 0.8)}
-        >
-          <span aria-hidden className='ea-nav-status-dot' />
-          {NAV_STATUS.label}
-          <span aria-hidden className='text-ea-accent'>
-            ·
-          </span>
-          <span className='text-ea-ink'>{NAV_STATUS.detail}</span>
-        </m.p>
+        {(NAV_STATUS.label || NAV_STATUS.detail) && (
+          <m.p
+            className='ea-nav-status'
+            initial={{ opacity: 0 }}
+            animate={started ? { opacity: 1 } : undefined}
+            transition={reveal(reduceMotion, MOTION.delays.nav + 0.5, 0.8)}
+          >
+            <span aria-hidden className='ea-nav-status-dot' />
+            {NAV_STATUS.label}
+            <span aria-hidden className='text-ea-accent'>
+              ·
+            </span>
+            <span className='text-ea-ink'>{NAV_STATUS.detail}</span>
+          </m.p>
+        )}
 
         <ul className='ea-nav-left'>
           {left.map((link, index) => (
@@ -1061,7 +1063,7 @@ const WRITTEN = {
   shown: { opacity: 1, transform: 'translateY(0em)', clipPath: 'inset(-20% -5% -35% -5%)' }
 }
 
-const AuthorIntro = () => {
+const AuthorIntro = ({ split = false }: { split?: boolean }) => {
   const { INTRO, MOTION } = useElias()
   const reduceMotion = useReduce()
   const started = useIntroStarted()
@@ -1108,14 +1110,46 @@ const AuthorIntro = () => {
         transition={reveal(reduceMotion, start + 0.45, 0.9)}
       />
 
+      {!split && (
+        <m.p
+          className='ea-intro-description text-ea-muted font-light'
+          initial={{ opacity: 0, transform: 'translateY(10px)' }}
+          animate={started ? { opacity: 1, transform: 'translateY(0px)' } : undefined}
+          transition={reveal(reduceMotion, start + 0.55, 0.9)}
+        >
+          {INTRO.description}
+        </m.p>
+      )}
+    </div>
+  )
+}
+
+const AuthorAside = () => {
+  const { INTRO, MOTION } = useElias()
+  const reduceMotion = useReduce()
+  const started = useIntroStarted()
+  const start = MOTION.delays.intro
+
+  return (
+    <div className='ea-intro-aside'>
       <m.p
-        className='ea-intro-description text-ea-muted font-light'
+        className='ea-intro-aside-description text-ea-muted font-light'
         initial={{ opacity: 0, transform: 'translateY(10px)' }}
         animate={started ? { opacity: 1, transform: 'translateY(0px)' } : undefined}
         transition={reveal(reduceMotion, start + 0.55, 0.9)}
       >
         {INTRO.description}
       </m.p>
+      <m.a
+        href='#projects'
+        className='ea-intro-aside-link ea-link text-ea-ink font-ea-mono inline-flex items-center gap-2 uppercase'
+        initial={{ opacity: 0, transform: 'translateY(8px)' }}
+        animate={started ? { opacity: 1, transform: 'translateY(0px)' } : undefined}
+        transition={reveal(reduceMotion, start + 0.68, 0.85)}
+      >
+        <span>View Projects</span>
+        <ArrowRightIcon aria-hidden className='text-ea-accent h-3.5 w-3.5' strokeWidth={2} />
+      </m.a>
     </div>
   )
 }
@@ -1784,11 +1818,14 @@ const HeroSection = () => {
     animate(spotRadius, 0, { duration: 0.45, ease: EASE })
   }
 
+  const isMinimal = BOOKS.length === 0 && letter.messages.length === 0
+
   return (
     <section
       ref={sectionRef}
       id='top'
       aria-label={`${NAME.first} ${NAME.last}`}
+      data-minimal={isMinimal ? 'true' : undefined}
       className={cn('ea-hero bg-ea-page text-ea-ink font-ea-sans relative', cursorActive && 'ea-has-cursor')}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
@@ -1801,7 +1838,7 @@ const HeroSection = () => {
         <HeroNavbar />
 
         <div className='ea-wrap ea-stage'>
-          <m.div ref={canvasRef} className='ea-canvas' style={spotStyle}>
+          <m.div ref={canvasRef} data-minimal={isMinimal ? 'true' : undefined} className='ea-canvas' style={spotStyle}>
             <div className='ea-figure'>
               <div className='ea-layer ea-layer-name ea-layer-base'>
                 <h1 className='ea-name font-ea-display font-black uppercase'>
@@ -1862,7 +1899,8 @@ const HeroSection = () => {
               )}
             </div>
 
-            <AuthorIntro />
+            <AuthorIntro split={isMinimal} />
+            {isMinimal && <AuthorAside />}
             <OnScreenContext.Provider value={onScreen}>
               {letter.messages.length > 0 && <TomorrowLetter />}
               {BOOKS.length > 0 && <FeaturedBook />}
@@ -2274,6 +2312,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   grid-area: figure;
   position: relative;
   container-type: inline-size;
+  padding-bottom: 63cqw;
 }
 
 .ea-layer {
@@ -2322,18 +2361,8 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
 
 .ea-name-last {
   align-self: flex-end;
-  font-size: 22.3cqw;
+  font-size: 18.8cqw;
   margin-right: -0.05em;
-}
-
-.ea-figure::after {
-  content: '';
-  display: block;
-  width: 64cqw;
-  height: 60cqw;
-  margin: 3cqw 0 0 auto;
-  border-radius: 10px 10px 0 0;
-  background: var(--color-ea-paper);
 }
 
 .ea-portrait {
@@ -2398,6 +2427,42 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   grid-area: socials;
 }
 
+.ea-intro-aside {
+  grid-area: aside;
+}
+
+.ea-intro-aside-description {
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.ea-intro-aside-link {
+  margin-top: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+}
+
+.ea-hero[data-minimal='true'] .ea-stage {
+  padding-block: 24px 72px;
+}
+
+.ea-canvas[data-minimal='true'] {
+  grid-template-areas:
+    'figure'
+    'intro'
+    'aside'
+    'socials';
+  row-gap: 32px;
+}
+
+.ea-canvas[data-minimal='true'] .ea-intro-description {
+  max-width: 48ch;
+  line-height: 1.7;
+}
+
 @media (min-width: 640px) {
   .ea-canvas {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2409,8 +2474,22 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     column-gap: 32px;
   }
 
-  .ea-figure::after {
-    height: 48cqw;
+  .ea-canvas[data-minimal='true'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'figure'
+      'intro'
+      'aside'
+      'socials';
+    row-gap: 36px;
+  }
+
+  .ea-name-last {
+    font-size: 20.2cqw;
+  }
+
+  .ea-figure {
+    padding-bottom: 51cqw;
   }
 }
 
@@ -2791,10 +2870,6 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     font-size: calc(225 * var(--ea-u));
   }
 
-  .ea-figure::after {
-    display: none;
-  }
-
   .ea-pad {
     position: absolute;
     z-index: 1;
@@ -2921,6 +2996,49 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     font-size: max(13px, 13 * var(--ea-u));
     top: max(var(--ea-last-top) + 44 * var(--ea-u) + max(305 * var(--ea-u), 280px), 100% - 78 * var(--ea-u) - 40px);
     left: 0;
+  }
+
+  .ea-hero[data-minimal='true'] {
+    padding-bottom: 36px;
+  }
+
+  .ea-canvas[data-minimal='true'] .ea-intro {
+    top: calc(var(--ea-last-top) + 34 * var(--ea-u));
+  }
+
+  .ea-canvas[data-minimal='true'] .ea-intro-roles {
+    margin-bottom: calc(20 * var(--ea-u));
+  }
+
+  .ea-canvas[data-minimal='true'] .ea-intro-headline {
+    line-height: 1.16;
+    margin-bottom: calc(26 * var(--ea-u));
+  }
+
+  .ea-canvas[data-minimal='true'] .ea-intro-rule {
+    margin-bottom: 0;
+  }
+
+  .ea-intro-aside {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--ea-last-base) + 36 * var(--ea-u));
+    right: 0;
+    width: min(
+      calc(370 * var(--ea-u)),
+      calc(100% - (var(--ea-portrait-left) + var(--ea-portrait-h) * 0.789 + 40 * var(--ea-u)))
+    );
+  }
+
+  .ea-intro-aside-description {
+    max-width: none;
+    font-size: max(14px, 15.5 * var(--ea-u));
+    line-height: 1.7;
+  }
+
+  .ea-intro-aside-link {
+    margin-top: calc(22 * var(--ea-u));
+    font-size: max(10.5px, 11.5 * var(--ea-u));
   }
 }
 
